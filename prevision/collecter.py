@@ -127,13 +127,23 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.garder_panel and FICHIER_ARCS.exists():
         arcs = json.loads(FICHIER_ARCS.read_text(encoding="utf-8"))
+        mesures = telecharger(session, arcs)
     else:
-        arcs = choisir_arcs(session, args.arcs)
+        # Une marge de candidats, puis on écarte les profils anormaux.
+        candidats = choisir_arcs(session, args.arcs + 20)
+        mesures = telecharger(session, candidats)
+        ecartes = profils_anormaux(mesures)
+        arcs = [a for a in candidats if a["iu_ac"] not in ecartes][: args.arcs]
+        gardes = {a["iu_ac"] for a in arcs}
+        mesures = mesures[mesures["iu_ac"].isin(gardes)].reset_index(drop=True)
+        noms = [a["libelle"] for a in candidats if a["iu_ac"] in ecartes]
+        print(
+            f"Écartés (plus chargés la nuit que le jour) : {', '.join(noms) or 'aucun'}"
+        )
         FICHIER_ARCS.write_text(
             json.dumps(arcs, indent=1, ensure_ascii=False), encoding="utf-8"
         )
 
-    mesures = telecharger(session, arcs)
     mesures.to_parquet(FICHIER_MESURES, index=False)
     print(
         f"{len(arcs)} tronçons, {len(mesures)} mesures, "
