@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InfoTrafic · Les bouchons parisiens prévus heure par heure</title>
+<meta name="description" content="Prévision de l'état du trafic sur 40 axes parisiens souvent saturés, à partir des capteurs Open Data de la Ville de Paris.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f6f6f4; --surface-1: #ffffff; --bord: #e4e4e0;
+    --text-primary: #191919; --text-secondary: #666666;
+    --e0: #0f9d58; --e1: #e3a008; --e2: #e8590c; --e3: #c62828;
+    --accent: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --surface-0: #111; --surface-1: #191919; --bord: #2c2c2c;
+            --text-primary: #efefef; --text-secondary: #9c9c9c; --accent: #338ced; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--surface-0); color: var(--text-primary); }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--text-secondary); }
+  .maj { font-size: 13px; margin-top: 8px !important; }
+  section { background: var(--surface-1); border: 1px solid var(--bord); border-radius: 10px; padding: 20px; margin-top: 16px; }
+  section h2 { font-size: 17px; margin: 0 0 4px; }
+  .aide { color: var(--text-secondary); font-size: 13px; margin: 0 0 14px; }
+  #carte { height: 460px; border-radius: 8px; }
+  .commande { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .commande input { flex: 1; min-width: 200px; accent-color: var(--accent); }
+  .heure { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 150px; }
+  .legende { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin-top: 10px; }
+  .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--bord); font-size: 14px; }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  td.n, th.n { text-align: right; }
+  .meilleur { font-weight: 650; }
+  .grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .grille2 { grid-template-columns: 1fr; } }
+  .grille2 section { margin-top: 16px; }
+  footer { color: var(--text-secondary); font-size: 13px; margin-top: 28px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>InfoTrafic</h1>
+    <p>Où ça va bouchonner à Paris dans les prochaines heures : prévision sur 40 axes souvent saturés, à partir des capteurs de la Ville.</p>
+    <p class="maj" id="maj"></p>
+  </header>
+
+  <section>
+    <h2>La carte, heure par heure</h2>
+    <p class="aide">Faites glisser le curseur pour avancer dans les 24 heures qui suivent la dernière mesure publiée.</p>
+    <div class="commande">
+      <span class="heure" id="heure"></span>
+      <input type="range" id="curseur" min="0" max="23" value="0" aria-label="Heure de prévision">
+    </div>
+    <div id="carte" role="img" aria-label="Carte des tronçons colorés selon l'état prévu"></div>
+    <div class="legende" id="legende"></div>
+  </section>
+
+  <div class="grille2">
+    <section>
+      <h2>Les pics prévus</h2>
+      <p class="aide">Pour chaque axe, l'heure où l'occupation prévue est la plus forte.</p>
+      <table id="table-pics"></table>
+    </section>
+    <section>
+      <h2>Le modèle bat-il le bon sens ?</h2>
+      <p class="aide" id="aide-eval"></p>
+      <table id="table-eval"></table>
+      <p class="aide" style="margin-top:12px">« Alerte » : état saturé ou bloqué. Le F1 combine les alertes manquées et les fausses alertes.</p>
+    </section>
+  </div>
+
+  <footer>
+    Données : <a href="https://opendata.paris.fr/explore/dataset/comptages-routiers-permanents/">comptages routiers permanents</a>, Ville de Paris, publiés avec un jour de décalage.
+    Fond de carte © OpenStreetMap, © CARTO. Code, évaluation et chaîne MLOps : <a href="https://github.com/Mael8zinsou/Info_Trafic">github.com/Mael8zinsou/Info_Trafic</a>.
+    Réalisé par Maël Mike Zinsou.
+  </footer>
+</main>
+
+<script>
+"use strict";
+const D = __DONNEES__;
+const P = D.previsions, E = D.evaluation;
+const ETATS = ["Fluide", "Pré-saturé", "Saturé", "Bloqué"];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COULEURS = [css("--e0"), css("--e1"), css("--e2"), css("--e3")];
+const el = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtHeure = s => new Date(s).toLocaleString("fr-FR", {weekday: "long", hour: "2-digit", minute: "2-digit"});
+
+el("maj").textContent = "Dernière mesure publiée : " + new Date(P.derniere_mesure).toLocaleString("fr-FR", {dateStyle: "long", timeStyle: "short"});
+el("legende").innerHTML = ETATS.map((e, i) => `<span><span class="pastille" style="background:${COULEURS[i]}"></span>${e}</span>`).join("");
+
+const troncons = P.troncons.filter(t => t.lat != null);
+const carte = L.map("carte", {scrollWheelZoom: false}).setView([48.8566, 2.3522], 12);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+  attribution: "© OpenStreetMap, © CARTO", maxZoom: 18 }).addTo(carte);
+const marqueurs = troncons.map(t => L.circleMarker([t.lat, t.lon], {radius: 9, weight: 2, color: "#ffffff", fillOpacity: 0.95}).addTo(carte));
+if (troncons.length) carte.fitBounds(troncons.map(t => [t.lat, t.lon]), {padding: [30, 30]});
+
+function afficher(i) {
+  if (!troncons.length) return;
+  el("heure").textContent = fmtHeure(troncons[0].heures[i]);
+  troncons.forEach((t, j) => {
+    const e = t.etats[i];
+    marqueurs[j].setStyle({fillColor: COULEURS[e]})
+      .bindTooltip(`<strong>${esc(t.libelle)}</strong><br>${ETATS[e]}, occupation prévue ${t.taux[i].toLocaleString("fr-FR")} %`);
+  });
+}
+el("curseur").addEventListener("input", e => afficher(+e.target.value));
+afficher(0);
+
+const pics = P.troncons.map(t => { const i = t.taux.indexOf(Math.max(...t.taux)); return {nom: t.libelle, heure: t.heures[i], taux: t.taux[i], etat: t.etats[i]}; })
+  .sort((a, b) => b.taux - a.taux).slice(0, 12);
+el("table-pics").innerHTML = "<tr><th>Axe</th><th>Pic prévu</th><th class='n'>Occupation</th></tr>" + pics.map(p =>
+  `<tr><td>${esc(p.nom)}</td><td>${fmtHeure(p.heure)}</td><td class="n"><span class="pastille" style="background:${COULEURS[p.etat]}"></span>${p.taux.toLocaleString("fr-FR")} %</td></tr>`).join("");
+
+const debut = new Date(E.periode_test[0]).toLocaleDateString("fr-FR"), fin = new Date(E.periode_test[1]).toLocaleDateString("fr-FR");
+el("aide-eval").textContent = `Test sur des semaines jamais vues à l'entraînement (${debut} au ${fin}). F1 de l'alerte saturation, plus c'est haut mieux c'est.`;
+const NOMS = {modele: "Modèle", persistance: "Comme maintenant", semaine_precedente: "Comme la semaine dernière"};
+const horizons = Object.keys(E.horizons);
+let lignes = "<tr><th>Méthode</th>" + horizons.map(h => `<th class="n">à ${h} h</th>`).join("") + "</tr>";
+Object.keys(NOMS).forEach(cle => {
+  lignes += `<tr><td>${NOMS[cle]}</td>` + horizons.map(h => {
+    const v = E.horizons[h][cle].alerte_f1;
+    const best = Math.max(...Object.values(E.horizons[h]).map(s => s.alerte_f1));
+    return `<td class="n ${v === best ? "meilleur" : ""}">${v.toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>`;
+  }).join("") + "</tr>";
+});
+el("table-eval").innerHTML = lignes;
+</script>
+</body>
+</html>

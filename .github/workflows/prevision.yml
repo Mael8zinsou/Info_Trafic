@@ -1,0 +1,70 @@
+# Prévision quotidienne : téléchargement des mesures Open Data, évaluation,
+# ré-entraînement, prévisions des 24 heures suivantes et page publique.
+# Prérequis : Settings > Pages > Source : GitHub Actions.
+
+name: Prevision
+
+on:
+  schedule:
+    - cron: "30 6 * * *"   # la Ville publie les mesures de la veille dans la nuit
+  push:
+    branches: [Prod, refonte-prevision]
+    paths: ["prevision/**", ".github/workflows/prevision.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: prevision
+  cancel-in-progress: false
+
+jobs:
+  prevision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas==2.2.2 pyarrow scikit-learn==1.5.1 joblib==1.4.2 requests pytest==8.3.2
+
+      - name: Tests
+        run: python -m pytest tests/test_prevision.py -q
+
+      - name: Mesures Open Data
+        run: python -m prevision.collecter --garder-panel
+
+      - name: Évaluation, entraînement, prévisions
+        run: python -m prevision.entrainer
+
+      - name: Versionner rapport et prévisions
+        run: |
+          git config user.name "infotrafic-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/trafic/arcs.json data/trafic/previsions.json reports/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "prevision: mise a jour du $(date -u +%Y-%m-%d)"
+          for essai in 1 2 3; do git pull --rebase --quiet && git push --quiet && exit 0; sleep 5; done
+          exit 1
+
+      - name: Page
+        run: python -m prevision.site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploiement:
+    needs: prevision
+    if: github.ref == 'refs/heads/Prod'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4

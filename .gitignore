@@ -31,3 +31,6 @@ models/
 .claudeignore
 CLAUDE.md
 graphify-out/
+# Prévision : mesures brutes retéléchargées à chaque run, page générée
+data/trafic/mesures.parquet
+site/
