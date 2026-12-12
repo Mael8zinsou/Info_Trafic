@@ -1,72 +1,91 @@
-# 🚦 InfoTrafic - Prédiction temps réel du trafic, façon MLOps
+# InfoTrafic : prévoir les bouchons parisiens
 
-[![CI](https://github.com/Mael8zinsou/Info_Trafic/actions/workflows/ci-cd.yaml/badge.svg?branch=Prod)](https://github.com/Mael8zinsou/Info_Trafic/actions/workflows/ci-cd.yaml)
-[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/)
-[![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.5.1-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white)](https://prometheus.io/)
-[![Grafana](https://img.shields.io/badge/Grafana-F46800?logo=grafana&logoColor=white)](https://grafana.com/)
+[![Prévision quotidienne](https://github.com/Mael8zinsou/Info_Trafic/actions/workflows/prevision.yml/badge.svg)](https://github.com/Mael8zinsou/Info_Trafic/actions/workflows/prevision.yml)
+[![CI MLOps](https://github.com/Mael8zinsou/Info_Trafic/actions/workflows/ci-cd.yaml/badge.svg?branch=Prod)](https://github.com/Mael8zinsou/Info_Trafic/actions/workflows/ci-cd.yaml)
+![Python](https://img.shields.io/badge/python-3.11-blue.svg)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.5.1-F7931E?logo=scikitlearn&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 
-> **Pipeline MLOps end-to-end** sur les données Open Data des capteurs de trafic parisiens : ETL → training reproductible → serving versionné en blue-green → observabilité live. Patterns de production dans une stack Docker Compose portable.
+**Quel axe parisien sera saturé dans 1 heure, 3 heures, demain à la même heure ? Prévision de l'état du trafic sur 40 axes souvent saturés, à partir des capteurs Open Data de la Ville de Paris, ré-entraînée et publiée chaque jour.**
 
-🇬🇧 *English version available at [docs/README.en.md](docs/README.en.md).*
+> **Démo en ligne : [mael8zinsou.github.io/Info_Trafic](https://mael8zinsou.github.io/Info_Trafic/)**, la carte des bouchons prévus heure par heure.
 
+## En 30 secondes
 
-## ✨ Highlights
+La Ville de Paris publie chaque jour, pour environ 3 000 tronçons, le taux d'occupation de la chaussée heure par heure. InfoTrafic télécharge 13 mois de cet historique, apprend comment le trafic évolue d'heure en heure sur 40 axes souvent saturés (périphérique, quais, grands boulevards, portes), et prévoit l'état des 24 heures suivantes.
 
-- 🏗️ **Pipeline end-to-end** - Ingest → ETL → Training (v1 + v2) → Registry → Serving FastAPI → Monitoring
-- 🔁 **Reproductible from scratch** - la CI rebuilde les modèles depuis des samples versionnés à chaque run
-- 🟦🟩 **Blue-green deployment** - bascule v1 / v2 en éditant un seul fichier JSON, sans redémarrage
-- 🕵️ **Shadow testing** - `/predict_v2` tourne en parallèle, compteur de désaccords exposé en Prometheus
-- 📊 **Observabilité live** - dashboard Grafana auto-provisionné, 4 métriques ML custom + HTTP standard
-- 🧪 **Validé par la CI** - pytest (schemas + models + API) + Docker smoke test + push d'image sur `Prod`
-- 🛡️ **Modélisation drift-aware** - v2 sacrifie 2 points d'accuracy (0.99 → 0.97) sur données propres pour rester robuste quand le capteur tombe en panne
+Un livreur, un service de transport ou un simple automobiliste n'a que faire de l'état du trafic à l'instant : il le voit déjà. Ce qui l'intéresse, c'est ce qui l'attend.
 
+## Le résultat, sans maquillage
 
-## 🎬 Démo en 60 secondes
+Test sur les 8 dernières semaines (16/10 au 11/12/2026), jamais vues à l'entraînement. Le modèle doit battre deux références de bon sens pour mériter d'exister.
 
-```bash
-# 1. Démarrer la stack complète (API + Prometheus + Grafana)
-docker compose -p infotraf up -d --build serving prometheus grafana
+**Erreur moyenne sur le taux d'occupation**, en points (plus bas = mieux) :
 
-# 2. Générer du trafic synthétique pour faire vivre le dashboard
-python scripts/load_test.py --duration 120 --rps 5
+| Méthode | à 1 h | à 3 h | à 24 h |
+|---|---|---|---|
+| **Modèle** | **6,2** | **6,9** | **7,0** |
+| « Comme maintenant » (persistance) | 7,8 | 14,3 | 10,5 |
+| « Comme la semaine dernière à la même heure » | 8,2 | 8,2 | 7,9 |
 
-# 3. Ouvrir :
-#    - Dashboard Grafana : http://localhost:3000/d/infotrafic-serving
-#    - Swagger UI        : http://localhost:8001/docs
-#    - Prometheus        : http://localhost:9090
+**Alerte saturation** (état saturé ou bloqué) : F1 de 0,89 à 1 h et 0,87 à 3 h et 24 h, contre 0,85 au mieux pour les références. Le modèle laisse passer environ un bouchon sur dix.
+
+Le détail par horizon (justesse de l'état, F1 par classe, précision et rappel de l'alerte) est dans [reports/evaluation.md](reports/evaluation.md), régénéré à chaque entraînement.
+
+**Ce que ces chiffres ne disent pas.** À 24 h, l'avance sur « la semaine dernière » est réelle mais faible : le trafic parisien est très régulier, et ce que le modèle ne voit pas (météo, grèves, événements, vacances scolaires) fait l'essentiel de l'erreur restante. C'est la prochaine piste.
+
+## L'histoire de ce projet : un 0,99 trop beau
+
+La première version de ce projet classait l'état du trafic avec **0,99 d'accuracy**. C'était faux, et c'est la leçon la plus utile du projet.
+
+L'état publié par la Ville (fluide, pré-saturé, saturé, bloqué) n'est qu'un découpage du taux d'occupation par seuils fixes : 15 %, 30 % et 50 %. Or le taux d'occupation faisait partie des variables d'entrée. Le modèle ne prédisait rien : il retrouvait trois seuils. Un arbre de décision qui ne regarde que ce taux atteint 0,999 sur les mêmes données. En plus, il « prédisait » l'état à l'instant même de la mesure, alors que cet état est déjà publié.
+
+La refonte (décembre 2026) corrige les deux défauts :
+
+* **Le modèle ne voit que le passé.** Les variables sont toutes connues à l'heure T (taux des 3 dernières heures, tendance, débit, même heure la veille et la semaine précédente) plus le calendrier de l'heure visée (heure, jour, week-end, jour férié).
+* **Il prévoit l'avenir.** La cible est le taux d'occupation à T + h, converti ensuite en état par les seuils de la Ville. Un seul modèle couvre tous les horizons de 1 à 24 h, l'horizon étant une variable d'entrée.
+* **L'évaluation est temporelle.** Découpage par date, sans mélange aléatoire, avec 24 heures de marge entre entraînement et test, et toujours face à des références naïves.
+* **Un test automatisé vérifie l'absence de fuite** : aucune variable ne porte sur une heure postérieure à T ([tests/test_prevision.py](tests/test_prevision.py)).
+
+## Comment ça tourne
+
+```
+Open Data Paris ──▶ prevision/collecter.py ──▶ prevision/entrainer.py ──▶ prevision/site.py ──▶ GitHub Pages
+ (API, 13 mois,       40 axes les plus           évaluation, puis           carte Leaflet
+  mise à jour          souvent saturés            ré-entraînement            heure par heure
+  quotidienne)                                    et prévisions 24 h
 ```
 
-> Le dashboard Grafana fonctionne en mode anonyme (Viewer) - pas besoin de login pour voir les métriques.
+Le tout s'exécute chaque matin sur GitHub Actions ([prevision.yml](.github/workflows/prevision.yml)) : tests, téléchargement, évaluation, entraînement, publication du rapport et de la page. Aucun serveur à maintenir.
 
-### Grafana - dashboard ML serving
+Modèle : `HistGradientBoostingRegressor` de scikit-learn, perte absolue, axe traité comme variable catégorielle, valeurs manquantes gérées nativement (un capteur en panne ne fait ni apprendre ni évaluer).
+
+```bash
+pip install pandas pyarrow scikit-learn==1.5.1 joblib requests
+python -m prevision.collecter     # environ 400 000 mesures
+python -m prevision.entrainer     # évaluation + prévisions, quelques minutes
+python -m prevision.site          # site/index.html
+```
+
+## La chaîne MLOps
+
+La première version a aussi posé une chaîne de mise en production complète, toujours en place : serving FastAPI multi-version avec bascule blue-green sans redémarrage, shadow testing, métriques Prometheus et tableau de bord Grafana provisionné, CI qui ré-entraîne depuis des échantillons versionnés.
+
+> Cette chaîne sert encore les deux modèles de classification de la version 1 (v1 et v2, décrits plus bas). Les y remplacer par le modèle de prévision est la prochaine étape : l'architecture, pensée pour faire cohabiter plusieurs versions, s'y prête directement.
+
+```bash
+docker compose -p infotraf up -d --build serving prometheus grafana
+python scripts/load_test.py --duration 120 --rps 5
+# Grafana : http://localhost:3000/d/infotrafic-serving · Swagger : http://localhost:8001/docs
+```
 
 ![Dashboard Grafana ML serving](assets/grafana-dashboard.png)
 
-*7 panels : active model gauge, total predictions, shadow disagreements, error rate, request rate par endpoint, latency p50/p95/p99 par version de modèle, predictions per class empilées.*
 
-### Swagger UI - doc d'API auto-générée
+<details>
+<summary><strong>Détail de la chaîne MLOps et des modèles de la version 1</strong></summary>
 
-![Swagger UI](assets/swagger-ui.png)
-
-
-## 🧠 Cas d'usage
-
-Prédire l'état du trafic (`Fluide` / `Pré-saturé` / `Saturé` / `Bloqué`) d'un segment routier parisien à partir des données capteurs - Open Data Ville de Paris, dérive du monde réel incluse (`Etat arc=invalide` quand un capteur tombe en panne).
-
-Deux modèles concurrents cohabitent en production :
-
-| Modèle | Features | Accuracy (clean) | Comportement sous panne capteur |
-| --- | --- | --- | --- |
-| **v1** (baseline) | 7 features numériques | **0.99** | Reste optimiste - ignore `Etat arc` |
-| **v2** (drift-aware) | 7 num + `Etat arc` catégorielle | **0.97** | Bascule vers "Pré-saturé" quand le capteur reporte `invalide` |
-
-v2 sacrifie volontairement de l'accuracy sur données propres pour gagner en **robustesse face à la dégradation terrain**. L'endpoint shadow et le panel Grafana quantifient ce trade-off en live.
-
-
-## 🏗️ Architecture
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -112,7 +131,7 @@ flowchart LR
 Trois couches faiblement couplées - le training écrit des artefacts, le serving les lit, le monitoring scrape l'API. Pas de couplage runtime entre training et serving.
 
 
-## 🛠️ Stack technique
+### Stack technique
 
 | Couche | Technologies |
 | --- | --- |
@@ -125,25 +144,25 @@ Trois couches faiblement couplées - le training écrit des artefacts, le servin
 | **Tests** | pytest 8.3 · FastAPI TestClient · httpx 0.28 |
 | **Knowledge graph** | [graphify](https://github.com/safishamsi/graphify) (54 nodes, 14 communautés, dans `graphify-out/`) |
 
-### Pourquoi chaque brique compte
+#### Pourquoi chaque brique compte
 
-#### Data Engineering - ETL robuste sur des données réelles
+##### Data Engineering - ETL robuste sur des données réelles
 L'ETL [auto-détecte l'encodage](src/etl/app.py) (UTF-8 BOM, UTF-8, ISO-8859-1) parce qu'Open Data n'est pas toujours propre. Les CSV sont historisés à chaque run dans `data/processed/history/` pour l'audit. Le feature engineering crée les features temporelles (`heure`, `jour_semaine`, `is_weekend`) et extrait lat/lon d'un champ `geo_point_2d` packé.
 
-#### ML - deux modèles concurrents, une stratégie anti-drift
+##### ML - deux modèles concurrents, une stratégie anti-drift
 v1 est la baseline (haute accuracy sur données propres). v2 ajoute la feature catégorielle `Etat arc` pour que le modèle puisse se méfier quand un capteur est en panne. Les deux livrent ensemble ; `active_model.json` décide lequel sert `/predict`. Voir [docs/projet_academique.md](docs/projet_academique.md#3-entraînement--retraining).
 
-#### Serving - blue-green deployment sans redémarrage
+##### Serving - blue-green deployment sans redémarrage
 [`get_active_version()`](serving/app.py) relit `active_model.json` à chaque requête. Basculer v1 → v2 c'est `echo '{"active":"v2"}' > models/active_model.json` - instantané, pas de rolling restart, pas de perte de trafic.
 
-#### Observability - 4 métriques ML custom, dashboard provisionné
+##### Observability - 4 métriques ML custom, dashboard provisionné
 Le serving expose [`/metrics`](http://localhost:8001/metrics) avec `ml_predictions_total`, `ml_prediction_latency_seconds`, `ml_active_model`, `ml_shadow_disagreements_total`. Grafana charge le dashboard depuis `monitoring/grafana/dashboards/` au boot - pas d'import manuel. Runbook complet : [docs/monitoring.md](docs/monitoring.md).
 
-#### CI/CD - entièrement reproductible
+##### CI/CD - entièrement reproductible
 La CI a deux jobs. Le premier (`train`) lance l'ETL sur les samples versionnés, entraîne v1 + v2, et upload les fichiers `.joblib` en artefacts. Le second (`build-and-push`) les télécharge, lance pytest (10 tests), démarre le container serving, smoke-test `/health`, puis build et push l'image de training sur Docker Hub. **Depuis un clone propre, toute la stack peut être rebuildée par GitHub Actions seul.**
 
 
-## 🧪 Ce que fait la CI à chaque push sur `Prod`
+### Ce que fait la CI à chaque push sur `Prod`
 
 ```
 ┌─────────────────────────────────┐    artefacts     ┌────────────────────────────────────┐
@@ -160,7 +179,7 @@ La CI a deux jobs. Le premier (`train`) lance l'ETL sur les samples versionnés,
 Les deux jobs doivent passer pour que le badge reste vert. Run en cours : voir l'[onglet Actions](https://github.com/Mael8zinsou/Info_Trafic/actions).
 
 
-## 📁 Structure du dépôt
+### Structure du dépôt
 
 ```
 InfoTrafic/
@@ -189,7 +208,7 @@ InfoTrafic/
 ```
 
 
-## 📚 Documentation détaillée
+### Documentation détaillée
 
 | Doc | Contenu |
 | --- | --- |
@@ -205,26 +224,18 @@ InfoTrafic/
 | [docs/projet_academique.md](docs/projet_academique.md) | Contexte académique (YNOV) |
 | [docs/README.en.md](docs/README.en.md) | English version of this README |
 
+</details>
 
-## 🚧 Limitations connues & prochaines étapes
+## Limites et prochaines étapes
 
-Transparent sur ce qui n'est pas fait - c'est un projet portfolio, pas un produit fini.
+* **Brancher la prévision sur le serving FastAPI**, en v3, avec le même shadow testing face à la persistance.
+* **Variables externes** : météo, vacances scolaires, grèves et événements, pour gagner sur l'horizon 24 h.
+* **Fraîcheur** : la Ville publie avec un jour de décalage, donc les prévisions partent de la dernière mesure publiée (minuit). Un flux temps réel rendrait l'horizon 1 h réellement exploitable.
+* **Déploiement cloud (AWS)** : fichier Compose prêt ([docker-compose.aws.yml](docker-compose.aws.yml)), déploiement non finalisé.
+* La [version anglaise](docs/README.en.md) décrit encore la version 1.
 
-- **Déploiement cloud (AWS)** - Compose file prêt ([docker-compose.aws.yml](docker-compose.aws.yml)), déploiement ECS non finalisé.
-- **HTTPS** - géré au niveau du reverse proxy dans un vrai déploiement ; pas dans la stack locale.
-- **Drift detection (Evidently AI)** - le compteur de désaccords actuel est le v0 ; la détection statistique de drift est la prochaine étape.
-- **Job de retraining** - la CI rebuilde les modèles à chaque push, mais un pipeline de retraining planifié sur les vraies données Open Data fermerait la boucle.
-- **`@app.on_event` deprecated** dans FastAPI - devrait migrer vers les `lifespan` events (8 DeprecationWarnings dans les tests).
+## Auteur
 
+**Maël Mike Zinsou**, Data Engineer · [LinkedIn](https://www.linkedin.com/in/mael-mike-zinsou-data-engineer/)
 
-## 👤 Auteur
-
-**Maël ZINSOU** - Data Engineering / MLOps
-Construit dans le cadre du cursus M2 *Industrialisation de l'IA dans le Cloud* (YNOV), puis re-engineeré comme projet portfolio.
-
-**Projet d'équipe.** Le projet fil rouge a été mené en équipe ; le dépôt d'origine de l'équipe est [Ivan-Mustiere/Info_Trafic](https://github.com/Ivan-Mustiere/Info_Trafic). Ce dépôt en est la reprise en version portfolio.
-
-🔗 [LinkedIn](https://www.linkedin.com/in/mael-mike-zinsou-data-engineer/) · 📫 maelzinsou@proton.me
-
-
-📌 *Pour le contexte académique d'origine, voir [docs/projet_academique.md](docs/projet_academique.md).*
+**Projet d'équipe à l'origine.** La version 1 est le projet fil rouge du M2 *Industrialisation de l'IA dans le Cloud* (YNOV), mené en binôme ; le dépôt de l'équipe est [Ivan-Mustiere/Info_Trafic](https://github.com/Ivan-Mustiere/Info_Trafic). Ce dépôt en est la reprise en version portfolio, et la refonte en prévision (décembre 2026) y a été menée seul. Contexte académique : [docs/projet_academique.md](docs/projet_academique.md).
