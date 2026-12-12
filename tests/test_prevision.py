@@ -83,3 +83,27 @@ def test_modele_bat_la_persistance_sur_un_cycle_journalier():
     )
     erreur = np.abs(reg.predict(df[m.VARIABLES]) - df["cible"]).mean()
     assert erreur < np.abs(df["k_t"] - df["cible"]).mean()
+
+
+def test_profil_nocturne_ecarte():
+    from prevision.collecter import profils_anormaux
+
+    t = pd.date_range("2026-11-02", periods=48, freq="h", tz="Europe/Paris").tz_convert(
+        "UTC"
+    )
+    heure = t.tz_convert("Europe/Paris").hour
+    normal = pd.DataFrame(
+        {
+            "iu_ac": "A",
+            "t_1h": t,
+            "k": np.where((heure >= 7) & (heure <= 20), 40.0, 5.0),
+        }
+    )
+    inverse = pd.DataFrame(
+        {
+            "iu_ac": "B",
+            "t_1h": t,
+            "k": np.where((heure >= 2) & (heure <= 5), 90.0, 20.0),
+        }
+    )
+    assert profils_anormaux(pd.concat([normal, inverse])) == {"B"}

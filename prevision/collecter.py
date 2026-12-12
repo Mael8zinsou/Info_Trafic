@@ -75,6 +75,19 @@ def choisir_arcs(session: requests.Session, nombre: int) -> list[dict]:
     return arcs
 
 
+def profils_anormaux(mesures: pd.DataFrame) -> set[str]:
+    """Tronçons dont l'occupation est plus forte la nuit que le jour.
+
+    Un tronçon fermé la nuit ou un capteur bloqué peut afficher plus de 90 %
+    d'occupation entre 3 h et 5 h du matin : ce n'est pas un bouchon, et ces
+    tronçons remontaient en tête du classement par heures saturées.
+    """
+    heure = mesures["t_1h"].dt.tz_convert("Europe/Paris").dt.hour
+    nuit = mesures[heure.between(2, 5)].groupby("iu_ac")["k"].mean()
+    jour = mesures[heure.between(7, 20)].groupby("iu_ac")["k"].mean()
+    return set(nuit[nuit > jour.reindex(nuit.index)].index)
+
+
 def telecharger(session: requests.Session, arcs: list[dict]) -> pd.DataFrame:
     liste = ", ".join(f'"{a["iu_ac"]}"' for a in arcs)
     reponse = session.get(
