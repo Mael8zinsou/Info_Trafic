@@ -56,22 +56,21 @@ def choisir_arcs(session: requests.Session, nombre: int) -> list[dict]:
         if len(arcs) == nombre:
             break
 
-    # Position de chaque tronçon, pour la carte.
-    liste = ", ".join(f'"{a["iu_ac"]}"' for a in arcs)
-    reponse = session.get(
-        f"{API}/records",
-        params={
-            "select": "iu_ac, geo_point_2d",
-            "where": f"iu_ac in ({liste})",
-            "group_by": "iu_ac, geo_point_2d",
-            "limit": 100,
-        },
-        timeout=TIMEOUT,
-    )
-    reponse.raise_for_status()
-    positions = {str(r["iu_ac"]): r["geo_point_2d"] for r in reponse.json()["results"]}
+    # Position de chaque tronçon, pour la carte. L'API ne regroupe pas sur un
+    # champ géographique : une requête par tronçon, 40 appels au plus.
     for a in arcs:
-        p = positions.get(a["iu_ac"]) or {}
+        reponse = session.get(
+            f"{API}/records",
+            params={
+                "select": "geo_point_2d",
+                "where": f'iu_ac = "{a["iu_ac"]}"',
+                "limit": 1,
+            },
+            timeout=TIMEOUT,
+        )
+        reponse.raise_for_status()
+        resultats = reponse.json()["results"]
+        p = (resultats[0].get("geo_point_2d") if resultats else None) or {}
         a["lat"], a["lon"] = p.get("lat"), p.get("lon")
     return arcs
 
