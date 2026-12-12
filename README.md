@@ -239,4 +239,4 @@ InfoTrafic/
 
 **Maël Mike Zinsou**, Data Engineer · [LinkedIn](https://www.linkedin.com/in/mael-mike-zinsou-data-engineer/)
 
-**Projet d'équipe à l'origine.** La version 1 est le projet fil rouge du M2 *Industrialisation de l'IA dans le Cloud* (YNOV), mené en binôme ; le dépôt de l'équipe est [Ivan-Mustiere/Info_Trafic](https://github.com/Ivan-Mustiere/Info_Trafic). Ce dépôt en est la reprise en version portfolio, et la refonte en prévision (décembre 2026) y a été menée seul. Contexte académique : [docs/projet_academique.md](docs/projet_academique.md).
+**Projet d'équipe à l'origine.** La version 1 est le projet fil rouge du M2 *Industrialisation de l'IA dans le Cloud* (YNOV), mené en binôme ; le dépôt de l'équipe est [Ivan-Mustiere/Info_Trafic](https://github.com/Ivan-Mustiere/Info_Trafic). Ce dépôt en est la reprise en version portfolio, et la refonte en prévision (décembre 2026) y a été menée avec l'aide d'un assistant IA. Contexte académique : [docs/projet_academique.md](docs/projet_academique.md).
