@@ -24,11 +24,11 @@ Test sur les 8 dernières semaines (16/10 au 11/12/2026), jamais vues à l'entra
 
 | Méthode | à 1 h | à 3 h | à 24 h |
 |---|---|---|---|
-| **Modèle** | **6,2** | **6,9** | **7,0** |
-| « Comme maintenant » (persistance) | 7,8 | 14,3 | 10,5 |
-| « Comme la semaine dernière à la même heure » | 8,2 | 8,2 | 7,9 |
+| **Modèle** | **6,1** | **6,7** | **6,9** |
+| « Comme maintenant » (persistance) | 7,7 | 14,2 | 10,4 |
+| « Comme la semaine dernière à la même heure » | 8,0 | 8,0 | 7,8 |
 
-**Alerte saturation** (état saturé ou bloqué) : F1 de 0,89 à 1 h et 0,87 à 3 h et 24 h, contre 0,85 au mieux pour les références. Le modèle laisse passer environ un bouchon sur dix.
+**Alerte saturation** (état saturé ou bloqué) : F1 de 0,88 à 1 h et 0,87 à 3 h et 24 h, contre 0,85 au mieux pour les références. Le modèle laisse passer environ un bouchon sur dix.
 
 Le détail par horizon (justesse de l'état, F1 par classe, précision et rappel de l'alerte) est dans [reports/evaluation.md](reports/evaluation.md), régénéré à chaque entraînement.
 
@@ -45,6 +45,7 @@ La refonte (décembre 2026) corrige les deux défauts :
 * **Le modèle ne voit que le passé.** Les variables sont toutes connues à l'heure T (taux des 3 dernières heures, tendance, débit, même heure la veille et la semaine précédente) plus le calendrier de l'heure visée (heure, jour, week-end, jour férié).
 * **Il prévoit l'avenir.** La cible est le taux d'occupation à T + h, converti ensuite en état par les seuils de la Ville. Un seul modèle couvre tous les horizons de 1 à 24 h, l'horizon étant une variable d'entrée.
 * **L'évaluation est temporelle.** Découpage par date, sans mélange aléatoire, avec 24 heures de marge entre entraînement et test, et toujours face à des références naïves.
+* **Les capteurs suspects sont écartés.** Un tronçon plus chargé la nuit que le jour (fermeture nocturne ou capteur bloqué, comme La Chapelle à plus de 90 % entre 3 h et 6 h) n'est pas un bouchon : il est retiré du panel.
 * **Un test automatisé vérifie l'absence de fuite** : aucune variable ne porte sur une heure postérieure à T ([tests/test_prevision.py](tests/test_prevision.py)).
 
 ## Comment ça tourne
