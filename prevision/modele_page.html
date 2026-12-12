@@ -81,7 +81,7 @@
 
   <footer>
     Données : <a href="https://opendata.paris.fr/explore/dataset/comptages-routiers-permanents/">comptages routiers permanents</a>, Ville de Paris, publiés avec un jour de décalage.
-    Fond de carte © OpenStreetMap, © CARTO. Code, évaluation et chaîne MLOps : <a href="https://github.com/Mael8zinsou/Info_Trafic">github.com/Mael8zinsou/Info_Trafic</a>.
+    Fond de carte © contributeurs OpenStreetMap. Code, évaluation et chaîne MLOps : <a href="https://github.com/Mael8zinsou/Info_Trafic">github.com/Mael8zinsou/Info_Trafic</a>.
     Réalisé par Maël Mike Zinsou.
   </footer>
 </main>
@@ -102,8 +102,8 @@ el("legende").innerHTML = ETATS.map((e, i) => `<span><span class="pastille" styl
 
 const troncons = P.troncons.filter(t => t.lat != null);
 const carte = L.map("carte", {scrollWheelZoom: false}).setView([48.8566, 2.3522], 12);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-  attribution: "© OpenStreetMap, © CARTO", maxZoom: 18 }).addTo(carte);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>', maxZoom: 19 }).addTo(carte);
 const marqueurs = troncons.map(t => L.circleMarker([t.lat, t.lon], {radius: 9, weight: 2, color: "#ffffff", fillOpacity: 0.95}).addTo(carte));
 if (troncons.length) carte.fitBounds(troncons.map(t => [t.lat, t.lon]), {padding: [30, 30]});
 
