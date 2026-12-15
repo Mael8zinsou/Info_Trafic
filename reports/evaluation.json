@@ -1,95 +1,95 @@
 {
   "periode_test": [
-    "2026-10-17",
-    "2026-12-12"
+    "2026-10-19",
+    "2026-12-14"
   ],
-  "exemples_entrainement": 1175820,
+  "exemples_entrainement": 1182174,
   "horizons": {
     "1": {
       "modele": {
-        "mae_taux": 5.97,
-        "justesse_etat": 0.746,
-        "f1_macro_etat": 0.734,
-        "alerte_precision": 0.862,
-        "alerte_rappel": 0.914,
-        "alerte_f1": 0.888,
-        "n": 42647
+        "mae_taux": 5.92,
+        "justesse_etat": 0.749,
+        "f1_macro_etat": 0.737,
+        "alerte_precision": 0.865,
+        "alerte_rappel": 0.918,
+        "alerte_f1": 0.89,
+        "n": 42967
       },
       "persistance": {
-        "mae_taux": 7.7,
+        "mae_taux": 7.72,
         "justesse_etat": 0.686,
         "f1_macro_etat": 0.67,
         "alerte_precision": 0.852,
         "alerte_rappel": 0.853,
         "alerte_f1": 0.852,
-        "n": 42647
+        "n": 42967
       },
       "semaine_precedente": {
-        "mae_taux": 7.8,
-        "justesse_etat": 0.697,
-        "f1_macro_etat": 0.681,
-        "alerte_precision": 0.852,
-        "alerte_rappel": 0.845,
-        "alerte_f1": 0.849,
-        "n": 34066
+        "mae_taux": 7.67,
+        "justesse_etat": 0.7,
+        "f1_macro_etat": 0.685,
+        "alerte_precision": 0.855,
+        "alerte_rappel": 0.846,
+        "alerte_f1": 0.85,
+        "n": 34382
       }
     },
     "3": {
       "modele": {
-        "mae_taux": 6.59,
-        "justesse_etat": 0.724,
-        "f1_macro_etat": 0.711,
-        "alerte_precision": 0.848,
-        "alerte_rappel": 0.903,
-        "alerte_f1": 0.875,
-        "n": 42217
+        "mae_taux": 6.55,
+        "justesse_etat": 0.726,
+        "f1_macro_etat": 0.715,
+        "alerte_precision": 0.852,
+        "alerte_rappel": 0.904,
+        "alerte_f1": 0.877,
+        "n": 42554
       },
       "persistance": {
-        "mae_taux": 14.24,
-        "justesse_etat": 0.502,
-        "f1_macro_etat": 0.488,
+        "mae_taux": 14.29,
+        "justesse_etat": 0.501,
+        "f1_macro_etat": 0.487,
         "alerte_precision": 0.72,
-        "alerte_rappel": 0.721,
-        "alerte_f1": 0.72,
-        "n": 42217
+        "alerte_rappel": 0.722,
+        "alerte_f1": 0.721,
+        "n": 42554
       },
       "semaine_precedente": {
-        "mae_taux": 7.8,
-        "justesse_etat": 0.696,
-        "f1_macro_etat": 0.681,
-        "alerte_precision": 0.852,
-        "alerte_rappel": 0.845,
-        "alerte_f1": 0.849,
-        "n": 33769
+        "mae_taux": 7.68,
+        "justesse_etat": 0.699,
+        "f1_macro_etat": 0.685,
+        "alerte_precision": 0.854,
+        "alerte_rappel": 0.846,
+        "alerte_f1": 0.85,
+        "n": 34094
       }
     },
     "24": {
       "modele": {
-        "mae_taux": 6.85,
-        "justesse_etat": 0.719,
-        "f1_macro_etat": 0.706,
-        "alerte_precision": 0.843,
-        "alerte_rappel": 0.895,
-        "alerte_f1": 0.868,
-        "n": 39517
+        "mae_taux": 6.79,
+        "justesse_etat": 0.723,
+        "f1_macro_etat": 0.711,
+        "alerte_precision": 0.846,
+        "alerte_rappel": 0.897,
+        "alerte_f1": 0.871,
+        "n": 39904
       },
       "persistance": {
-        "mae_taux": 10.4,
-        "justesse_etat": 0.616,
-        "f1_macro_etat": 0.6,
-        "alerte_precision": 0.794,
+        "mae_taux": 10.49,
+        "justesse_etat": 0.613,
+        "f1_macro_etat": 0.598,
+        "alerte_precision": 0.791,
         "alerte_rappel": 0.795,
-        "alerte_f1": 0.795,
-        "n": 39517
+        "alerte_f1": 0.793,
+        "n": 39904
       },
       "semaine_precedente": {
-        "mae_taux": 7.74,
-        "justesse_etat": 0.698,
-        "f1_macro_etat": 0.683,
-        "alerte_precision": 0.855,
-        "alerte_rappel": 0.842,
-        "alerte_f1": 0.849,
-        "n": 32008
+        "mae_taux": 7.6,
+        "justesse_etat": 0.702,
+        "f1_macro_etat": 0.688,
+        "alerte_precision": 0.857,
+        "alerte_rappel": 0.844,
+        "alerte_f1": 0.85,
+        "n": 32369
       }
     }
   }
