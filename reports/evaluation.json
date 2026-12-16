@@ -1,95 +1,95 @@
 {
   "periode_test": [
-    "2026-10-19",
-    "2026-12-14"
+    "2026-10-20",
+    "2026-12-15"
   ],
-  "exemples_entrainement": 1182174,
+  "exemples_entrainement": 1185088,
   "horizons": {
     "1": {
       "modele": {
-        "mae_taux": 5.92,
-        "justesse_etat": 0.749,
-        "f1_macro_etat": 0.737,
-        "alerte_precision": 0.865,
-        "alerte_rappel": 0.918,
-        "alerte_f1": 0.89,
-        "n": 42967
+        "mae_taux": 5.87,
+        "justesse_etat": 0.751,
+        "f1_macro_etat": 0.738,
+        "alerte_precision": 0.867,
+        "alerte_rappel": 0.917,
+        "alerte_f1": 0.891,
+        "n": 43097
       },
       "persistance": {
         "mae_taux": 7.72,
         "justesse_etat": 0.686,
-        "f1_macro_etat": 0.67,
-        "alerte_precision": 0.852,
+        "f1_macro_etat": 0.669,
+        "alerte_precision": 0.853,
         "alerte_rappel": 0.853,
-        "alerte_f1": 0.852,
-        "n": 42967
+        "alerte_f1": 0.853,
+        "n": 43097
       },
       "semaine_precedente": {
-        "mae_taux": 7.67,
-        "justesse_etat": 0.7,
-        "f1_macro_etat": 0.685,
-        "alerte_precision": 0.855,
-        "alerte_rappel": 0.846,
-        "alerte_f1": 0.85,
-        "n": 34382
+        "mae_taux": 7.59,
+        "justesse_etat": 0.703,
+        "f1_macro_etat": 0.688,
+        "alerte_precision": 0.858,
+        "alerte_rappel": 0.848,
+        "alerte_f1": 0.853,
+        "n": 34467
       }
     },
     "3": {
       "modele": {
-        "mae_taux": 6.55,
-        "justesse_etat": 0.726,
-        "f1_macro_etat": 0.715,
-        "alerte_precision": 0.852,
-        "alerte_rappel": 0.904,
-        "alerte_f1": 0.877,
-        "n": 42554
+        "mae_taux": 6.49,
+        "justesse_etat": 0.727,
+        "f1_macro_etat": 0.716,
+        "alerte_precision": 0.853,
+        "alerte_rappel": 0.906,
+        "alerte_f1": 0.879,
+        "n": 42688
       },
       "persistance": {
-        "mae_taux": 14.29,
+        "mae_taux": 14.32,
         "justesse_etat": 0.501,
         "f1_macro_etat": 0.487,
         "alerte_precision": 0.72,
         "alerte_rappel": 0.722,
         "alerte_f1": 0.721,
-        "n": 42554
+        "n": 42688
       },
       "semaine_precedente": {
-        "mae_taux": 7.68,
-        "justesse_etat": 0.699,
-        "f1_macro_etat": 0.685,
-        "alerte_precision": 0.854,
-        "alerte_rappel": 0.846,
-        "alerte_f1": 0.85,
-        "n": 34094
+        "mae_taux": 7.61,
+        "justesse_etat": 0.702,
+        "f1_macro_etat": 0.687,
+        "alerte_precision": 0.857,
+        "alerte_rappel": 0.848,
+        "alerte_f1": 0.853,
+        "n": 34185
       }
     },
     "24": {
       "modele": {
-        "mae_taux": 6.79,
+        "mae_taux": 6.76,
         "justesse_etat": 0.723,
         "f1_macro_etat": 0.711,
         "alerte_precision": 0.846,
         "alerte_rappel": 0.897,
-        "alerte_f1": 0.871,
-        "n": 39904
+        "alerte_f1": 0.87,
+        "n": 40067
       },
       "persistance": {
-        "mae_taux": 10.49,
-        "justesse_etat": 0.613,
-        "f1_macro_etat": 0.598,
-        "alerte_precision": 0.791,
-        "alerte_rappel": 0.795,
-        "alerte_f1": 0.793,
-        "n": 39904
+        "mae_taux": 10.44,
+        "justesse_etat": 0.615,
+        "f1_macro_etat": 0.6,
+        "alerte_precision": 0.792,
+        "alerte_rappel": 0.796,
+        "alerte_f1": 0.794,
+        "n": 40067
       },
       "semaine_precedente": {
-        "mae_taux": 7.6,
-        "justesse_etat": 0.702,
-        "f1_macro_etat": 0.688,
-        "alerte_precision": 0.857,
-        "alerte_rappel": 0.844,
-        "alerte_f1": 0.85,
-        "n": 32369
+        "mae_taux": 7.53,
+        "justesse_etat": 0.704,
+        "f1_macro_etat": 0.69,
+        "alerte_precision": 0.858,
+        "alerte_rappel": 0.845,
+        "alerte_f1": 0.851,
+        "n": 32483
       }
     }
   }
