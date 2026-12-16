@@ -5,8 +5,8 @@
 name: Prevision
 
 on:
-  schedule:
-    - cron: "30 6 * * *"   # la Ville publie les mesures de la veille dans la nuit
+  # Lancé chaque jour à 7 h 30 (Paris) par un déclencheur externe (cron-job.org)
+  # via l'API workflow_dispatch ; le cron natif de GitHub Actions sautait des jours.
   push:
     branches: [Prod, refonte-prevision]
     paths: ["prevision/**", ".github/workflows/prevision.yml"]
