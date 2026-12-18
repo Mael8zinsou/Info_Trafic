@@ -1,6 +1,6 @@
 """Page publique : la carte des bouchons prévus heure par heure.
 
-python -m prevision.site     # écrit site/index.html
+python -m prevision.site     # écrit site/index.html (FR) et site/en/index.html (EN)
 """
 
 from __future__ import annotations
@@ -23,12 +23,14 @@ def main() -> int:
     donnees = json.dumps(
         {"previsions": previsions, "evaluation": evaluation}, ensure_ascii=False
     )
-    page = MODELE.read_text(encoding="utf-8").replace(
-        "__DONNEES__", donnees.replace("</", "<\\/")
-    )
+    modele = MODELE.read_text(encoding="utf-8")
     sortie = RACINE / "site"
-    sortie.mkdir(exist_ok=True)
-    (sortie / "index.html").write_text(page, encoding="utf-8")
+    for langue, dossier in (("fr", sortie), ("en", sortie / "en")):
+        dossier.mkdir(parents=True, exist_ok=True)
+        page = modele.replace("__LANG__", langue).replace(
+            "__DONNEES__", donnees.replace("</", "<\\/")
+        )
+        (dossier / "index.html").write_text(page, encoding="utf-8")
     print(f"site/index.html : {len(previsions['troncons'])} tronçons")
     return 0
 
