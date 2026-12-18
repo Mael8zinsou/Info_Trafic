@@ -43,6 +43,7 @@ section h2{font:600 28px/1.1 "Cormorant Garamond",serif;margin:0 0 4px}
 .heure{font:600 24px/1 "Cormorant Garamond",serif;color:var(--gold);min-width:190px;font-variant-numeric:lining-nums}
 input[type=range]{flex:1;min-width:200px;accent-color:var(--gold);height:32px}
 #carte{height:500px;border:1px solid var(--line);border-radius:2px;background:#0b1528}
+.tuiles-nuit{filter:invert(1) hue-rotate(195deg) brightness(.78) contrast(.92) saturate(.35)}
 .leaflet-container{font-family:Manrope,system-ui,sans-serif}
 .leaflet-tooltip{background:rgba(9,16,32,.95);color:var(--ink);border:1px solid rgba(217,164,65,.4);border-radius:2px;box-shadow:none;font-size:13px}
 .leaflet-tooltip-top:before{border-top-color:rgba(217,164,65,.4)}
@@ -131,7 +132,7 @@ const T = {
     methode: "Méthode", a: "à {h} h",
     noms: {modele: "Modèle", persistance: "Comme maintenant", semaine_precedente: "Comme la semaine dernière"},
     alerte: "« Alerte » : état saturé ou bloqué. Le F1 combine les alertes manquées et les fausses alertes.",
-    pied: "Données : <a href=\"https://opendata.paris.fr/explore/dataset/comptages-routiers-permanents/\" target=\"_blank\" rel=\"noopener\">comptages routiers permanents</a>, Ville de Paris, publiés avec un jour de décalage. Fond de carte © contributeurs OpenStreetMap © CARTO. Code, évaluation et chaîne MLOps : <a href=\"https://github.com/Mael8zinsou/Info_Trafic\" target=\"_blank\" rel=\"noopener\">github.com/Mael8zinsou/Info_Trafic</a>. Réalisé par Maël Mike Zinsou.",
+    pied: "Données : <a href=\"https://opendata.paris.fr/explore/dataset/comptages-routiers-permanents/\" target=\"_blank\" rel=\"noopener\">comptages routiers permanents</a>, Ville de Paris, publiés avec un jour de décalage. Fond de carte © contributeurs OpenStreetMap. Code, évaluation et chaîne MLOps : <a href=\"https://github.com/Mael8zinsou/Info_Trafic\" target=\"_blank\" rel=\"noopener\">github.com/Mael8zinsou/Info_Trafic</a>. Réalisé par Maël Mike Zinsou.",
     autre: "EN", autreLien: "en/", autreAria: "English version", retour: "/#infotrafic", sig: "/", loc: "fr-FR"
   },
   en: {
@@ -153,7 +154,7 @@ const T = {
     methode: "Method", a: "at {h} h",
     noms: {modele: "Model", persistance: "Same as now", semaine_precedente: "Same as last week"},
     alerte: "“Alert”: congested or gridlocked. F1 balances missed alerts and false alarms.",
-    pied: "Data: <a href=\"https://opendata.paris.fr/explore/dataset/comptages-routiers-permanents/\" target=\"_blank\" rel=\"noopener\">permanent road counters</a>, City of Paris, published with a one-day delay. Basemap © OpenStreetMap contributors © CARTO. Code, evaluation and MLOps pipeline: <a href=\"https://github.com/Mael8zinsou/Info_Trafic\" target=\"_blank\" rel=\"noopener\">github.com/Mael8zinsou/Info_Trafic</a>. Built by Maël Mike Zinsou.",
+    pied: "Data: <a href=\"https://opendata.paris.fr/explore/dataset/comptages-routiers-permanents/\" target=\"_blank\" rel=\"noopener\">permanent road counters</a>, City of Paris, published with a one-day delay. Basemap © OpenStreetMap contributors. Code, evaluation and MLOps pipeline: <a href=\"https://github.com/Mael8zinsou/Info_Trafic\" target=\"_blank\" rel=\"noopener\">github.com/Mael8zinsou/Info_Trafic</a>. Built by Maël Mike Zinsou.",
     autre: "FR", autreLien: "../", autreAria: "Version française", retour: "/en/#infotrafic", sig: "/en/", loc: "en-GB"
   }
 }[LANG];
@@ -190,9 +191,8 @@ el("legende").innerHTML = T.etats.map((e, i) => `<span><span class="pastille" st
 
 const troncons = P.troncons.filter(t => t.lat != null);
 const carte = L.map("carte", {scrollWheelZoom: false}).setView([48.8566, 2.3522], 12);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>',
-  subdomains: "abcd", maxZoom: 19}).addTo(carte);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19, className: "tuiles-nuit"}).addTo(carte);
 const halos = troncons.map(t => L.circleMarker([t.lat, t.lon], {radius: 18, stroke: false, fillOpacity: 0.18, interactive: false}).addTo(carte));
 const marqueurs = troncons.map(t => L.circleMarker([t.lat, t.lon], {radius: 8, weight: 1.5, color: "#070d1a", fillOpacity: 0.95}).addTo(carte));
 if (troncons.length) carte.fitBounds(troncons.map(t => [t.lat, t.lon]), {padding: [30, 30]});
